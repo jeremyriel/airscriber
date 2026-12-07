@@ -25,15 +25,14 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from scipy.signal import resample_poly
 
-from . import __version__, config, conversations, denoise, keepawake, places as places_mod, station as station_mod, storage
+from . import __version__, config, conversations, denoise, domain as domain_mod, keepawake, places as places_mod, station as station_mod, storage
 from .audio import TARGET_SR, AudioCapture, Segment
 from .clock import TrustedClock
 from .db import Database
-from .enrich import Enricher
-from .flights import FlightTracker
 from .transcribe import Result, Transcriber, set_local_names
 
 CFG = config.load()
+DOMAIN = domain_mod.load(CFG.product.profile)
 TZ = ZoneInfo(CFG.station.timezone)
 
 
@@ -99,18 +98,18 @@ class Service:
         # must not write into the new one). Copy/move keep ids, so they don't bump it.
         self.lib_gen = 0
         self.hub = Hub()
-        self.enricher = Enricher(CFG.enrich, CFG.station)
+        self.enricher = DOMAIN.make_enricher(CFG.enrich, CFG.station)
         set_local_names(list(CFG.station.vocabulary or []) + [CFG.station.name])
         self.places = places_mod.load(CFG)          # Settings > RADAR (defaults: config [home] + [station])
         c, f = places_mod.center(self.places), places_mod.field(self.places)
         demo_transport = None
         if CFG.demo:
-            from . import demo
+            demo = DOMAIN.demo_module()
             demo_transport = demo.transport(self.clock)
             CFG.flights.sources = ["https://synthetic-traffic.demo/{lat}/{lon}/{radius}"]
             CFG.flights.opensky_fallback = False
             CFG.conversations.gap_s = min(CFG.conversations.gap_s, 6)   # each scripted exchange = one conversation
-        self.flights = FlightTracker(
+        self.flights = DOMAIN.make_tracker(
             CFG.flights, (c["lat"], c["lon"]), (f["lat"], f["lon"]), self.clock,
             on_update=lambda r: self.hub.publish({"type": "radar", **r}), transport=demo_transport)
         self.flights.places = self.places
@@ -120,7 +119,7 @@ class Service:
         if saved_input:
             CFG.audio.device = saved_input           # choice made in Settings > Audio overrides config.toml
         if CFG.demo:
-            from . import demo
+            demo = DOMAIN.demo_module()
             self.audio = demo.DemoAudio(CFG.audio, self.on_segment, config.DATA_DIR / "demo-voices")
             log.info("DEMO MODE: synthetic audio and fictional traffic around %s", CFG.station.name)
         else:
@@ -319,7 +318,6 @@ class Service:
     def correct(self, tx_id: int, text: str) -> dict | None:
         """Save what was actually said. Updates callsigns/runway from the corrected words, re-scores the models
         and, once enough clips are corrected, makes the more accurate model primary."""
-        from . import callsign as cs
         with self.lock:
             t = self.db.get_transmission(tx_id, with_flights=False)
             if not t:
@@ -327,12 +325,8 @@ class Service:
             text = text.strip()
             fields = {"corrected_text": text or None, "corrected_ms": self.clock.epoch_ms() if text else None}
             if text:
-                fields["callsigns"] = [h["callsign"] for h in cs.extract(text)] or t["callsigns"]
-                m = re.search(r"runway\s+(\w+)(?:\s+(\w+))?", text.lower())
-                if m:
-                    digits = "".join(cs._chars(w) or "" for w in m.groups() if w)
-                    if digits.isdigit() and 1 <= int(digits) <= 36:
-                        fields["runway"] = digits
+                fields["callsigns"] = [h["callsign"] for h in DOMAIN.extract_identifiers(text)] or t["callsigns"]
+                fields.update(DOMAIN.correction_fields(text))
             self.db.update_transmission(tx_id, **fields)
             self.db.refresh_conversation(t["conversation_id"])
         log.info("Transcript %s for tx %s: %r", "corrected" if text else "correction cleared", tx_id, text[:120])
@@ -360,6 +354,7 @@ class Service:
         return {
             "version": __version__,
             "station": CFG.raw["station"],
+            "product": {**CFG.raw["product"], "labels": DOMAIN.LABELS},
             "demo": CFG.demo,
             "read_only": CFG.server.read_only,
             "uptime_s": round(time.monotonic() - self.started_mono),

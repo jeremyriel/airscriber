@@ -575,3 +575,14 @@ def test_local_config_merge_and_install_id():
     merged = config._merge({"server": {"host": "127.0.0.1", "port": 47823}, "a": 1}, {"server": {"port": 47824}})
     assert merged == {"server": {"host": "127.0.0.1", "port": 47824}, "a": 1}
     assert len(config.INSTALL_ID) == 12
+
+
+def test_domain_airband_loads_with_labels():
+    import pytest
+    from airscriber import domain
+    d = domain.load("airband")
+    assert d.LABELS["tracker_title"] == "PROXIMITY // ADS-B"
+    assert [h["callsign"] for h in d.extract_identifiers("United fourteen eighty two, runway 28 center")] == ["UAL1482"]
+    assert d.correction_fields("cleared to land runway two eight center") == {"runway": "28C"}
+    with pytest.raises(ValueError):
+        domain.load("no_such_profile")

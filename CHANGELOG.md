@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.1 (2026-12)
+
+### Added
+
+- A product and domain layer. The engine stays shared, and a domain supplies identifiers, enrichment, the live map source and UI wording. AirScriber ships the airband domain.
+- Autostart task and shortcut names follow the product name in config.toml.
+
+### Fixed
+
+- Typed corrections now read runway sides such as 28C.
+
 ## 1.0.0 (2026-12)
 
 First public release.

@@ -13,7 +13,7 @@
 
 <header class="hud-top">
   <div class="brand">
-    <h1 class="logo"><img src="logo-lockup.svg" alt="AirScriber"></h1>
+    <h1 class="logo"><img id="brandLogo" src="logo-lockup.svg" alt="AirScriber"></h1>
     <div class="sub"><span id="stName">----</span> <span class="sep">//</span> <span id="stFreq">---.---</span> MHz <span class="sep">//</span> <span id="stDesc"></span><span id="demoBadge" class="demo-badge" hidden title="Synthetic audio and fictional traffic">DEMO DATA</span></div>
   </div>
 
@@ -59,7 +59,7 @@
 
   <aside class="side-col">
     <div class="panel radar-panel">
-      <div class="panel-title"><span>PROXIMITY // ADS-B</span><span id="radarInfo" class="dim">--</span></div>
+      <div class="panel-title"><span id="trackerTitle">PROXIMITY // ADS-B</span><span id="radarInfo" class="dim">--</span></div>
       <div class="radar-wrap">
         <canvas id="radar" width="520" height="520" title="Click an aircraft for details"></canvas>
         <div id="acCard" class="ac-card" role="dialog" aria-label="Aircraft details" hidden></div>

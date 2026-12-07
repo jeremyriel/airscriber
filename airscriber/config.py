@@ -45,6 +45,13 @@ STATION_DEFAULTS = {
     "vocabulary": ["O'Hare", "Chicago"],
 }
 STATION_KEYS = tuple(STATION_DEFAULTS)
+PRODUCT_DEFAULTS = {
+    "name": "AirScriber",
+    "slug": "airscriber",
+    "profile": "airband",
+    "tagline": "Airband reception and logging software",
+    "logo": "logo-lockup.svg",
+}
 
 
 def _ns(d):
@@ -80,6 +87,7 @@ def load(path: Path | None = None) -> SimpleNamespace:
     raw["station_file"] = dict(station)             # config.toml values, used by "reset" in Settings > STATION
     station.update({k: v for k, v in saved_station().items() if k in STATION_KEYS})
     raw["station"] = station
+    raw["product"] = {**PRODUCT_DEFAULTS, **raw.get("product", {})}
     cfg = _ns(raw)
     cfg.station = SimpleNamespace(**station)
     cfg.raw = raw

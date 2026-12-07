@@ -61,6 +61,19 @@
     return data;
   }
   let readOnly = false, lastStatus = null;
+  // Product wording (AirScriber airband defaults; another product sends its own in /api/status "product").
+  let PRODUCT = { name: "AirScriber" };
+  const L = { tracker_title: "PROXIMITY // ADS-B", tracker_hint: "Click an aircraft for details", tracker_source: "ADS-B",
+    tracker_offline: "ADS-B OFFLINE", contacts: "CONTACTS", col_ident: "IDENT", col_type: "TYPE", col_alt: "ALT",
+    match_chip: "✈ ADS-B MATCH", no_match: "◌ NO ADS-B CONTACT MATCHED", stat_matches: "ADS-B MATCHES" };
+  function applyProduct(p) {
+    if (!p) return;
+    PRODUCT = p; Object.assign(L, p.labels || {});
+    const logo = $("#brandLogo");
+    if (p.logo && !logo.src.endsWith(p.logo)) { logo.src = p.logo; logo.alt = p.name; }
+    $("#trackerTitle").textContent = L.tracker_title;
+    $("#radar").title = L.tracker_hint;
+  }
 
   async function loadFeed(reset = true) {
     const feed = $("#feed");
@@ -98,7 +111,7 @@
     $(".conv-time .d", el).innerHTML = `${esc(fmtDay.format(c.started_ms).toUpperCase())} · <span data-rel="${c.started_ms}">${rel(c.started_ms)}</span>`;
     const tags = $(".conv-tags", el);
     tags.innerHTML = (c.callsigns || []).map((cs) => `<span class="chip ${c.matched ? "amber" : ""}">${esc(cs)}</span>`).join("")
-      + (c.matched ? `<span class="chip amber">✈ ADS-B MATCH</span>` : "");
+      + (c.matched ? `<span class="chip amber">${esc(L.match_chip)}</span>` : "");
     $(".conv-summary", el).textContent = c.summary || "…";
     $(".conv-meta .n", el).textContent = `${c.tx_count} TX`;
     $(".conv-meta .dur", el).textContent = dur(Math.max(0, (c.ended_ms - c.started_ms) / 1000));
@@ -250,7 +263,7 @@
     ].join("");
     const flights = (t.flights || []).map(flightHtml).join("");
     const noContact = t.enriched && (t.callsigns || []).length && !(t.flights || []).length
-      ? `<div class="nocontact">◌ NO ADS-B CONTACT MATCHED</div>` : "";
+      ? `<div class="nocontact">${esc(L.no_match)}</div>` : "";
     el.innerHTML = `
       <button class="tx-play" aria-label="play"></button>
       <div>
@@ -472,10 +485,11 @@
     document.body.classList.toggle("ro", readOnly);
     if (!readOnly && !$("#drawer").hidden) renderStorage();
     if (s.relocation) renderReloc(s.relocation);
+    applyProduct(s.product);
     if (s.station) {
       if (s.station.timezone && s.station.timezone !== TZ) setTZ(s.station.timezone);
       $("#stName").textContent = s.station.name; $("#stFreq").textContent = s.station.frequency;
-      $("#stDesc").textContent = s.station.description; document.title = `AirScriber · ${s.station.name} ${s.station.frequency}`;
+      $("#stDesc").textContent = s.station.description; document.title = `${PRODUCT.name} · ${s.station.name} ${s.station.frequency}`;
       $("#demoBadge").hidden = !s.demo;
     }
     const b = $("#syncBadge");
@@ -493,7 +507,7 @@
       ["COMPUTE", `<span class="${cls(tr.device && tr.device.startsWith("cuda"), true)}">${esc(tr.device || "…")}</span>`],
       ["LAST DECODE", tr.last_elapsed_s != null ? `${tr.last_elapsed_s}s` : "-"],
       ["LLM", en.enabled ? `<span class="${cls(en.available, en.available == null)}">${esc(en.model)}${en.available === false ? " ✕" : ""}</span>` : "off"],
-      ["ADS-B", s.flights.offline ? `<span class="bad" title="${esc(s.flights.error || "")}">offline</span>`
+      [L.tracker_source, s.flights.offline ? `<span class="bad" title="${esc(s.flights.error || "")}">offline</span>`
         : `<span class="${s.flights.stale ? "warn" : "ok"}" title="${esc(s.flights.error || "")}">${esc(s.flights.source || "-")} · ${ageText(s.flights.age_s)}${s.flights.stale ? " (stale)" : ""}</span>`
           + (s.flights.sources || []).filter((x) => !x.ok).map((x) => `<br><span class="warn">${esc(x.name)}: ${esc(x.error || "")} · retry ${x.retry_in_s}s</span>`).join("")],
       ["GROUPING", `${s.gap_s}s idle gap`],
@@ -507,7 +521,7 @@
     $("#upt").textContent = `UP ${Math.floor(up / 3600)}h ${Math.floor((up % 3600) / 60)}m`;
     const st = s.stats;
     $("#stats").innerHTML = [
-      [st.transmissions, "TRANSMISSIONS"], [st.conversations, "CONVERSATIONS"], [st.flights_matched, "ADS-B MATCHES"],
+      [st.transmissions, "TRANSMISSIONS"], [st.conversations, "CONVERSATIONS"], [st.flights_matched, L.stat_matches],
       [st.static_rejects, "STATIC REJECTS"], [dur(st.audio_seconds), "VOICE LOGGED"], [bytes(st.audio_bytes), "AUDIO STORE"],
     ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
     pipelineText(tr.queue, tr.busy);
@@ -564,7 +578,7 @@
     radarRecvAt = performance.now();
     renderRadarInfo();
     const now_ = now();
-    $("#radarList").innerHTML = `<div class="rhead"><span>IDENT</span><span>TYPE</span><span>ALT</span><span>NM FROM ${esc(centerLabel())}</span></div>` +
+    $("#radarList").innerHTML = `<div class="rhead"><span>${esc(L.col_ident)}</span><span>${esc(L.col_type)}</span><span>${esc(L.col_alt)}</span><span>NM FROM ${esc(centerLabel())}</span></div>` +
       radarData.aircraft.slice(0, 60).map((a) => {
         const hit = matchedHex.has(a.hex) && now_ - matchedHex.get(a.hex) < 900000;
         return `<div class="${hit ? "hit" : ""}${a.hex === selHex ? " sel" : ""}" data-hex="${esc(a.hex)}" title="Click for details"><span>${esc(identOf(a))}</span><span>${esc(a.t || "")}</span><span>${a.alt === "ground" ? "GND" : a.alt != null ? a.alt + " ft" : ""}</span><span>${a.dist ?? ""}</span></div>`;
@@ -581,15 +595,15 @@
     const age = r.age_s == null ? null : r.age_s + (radarRecvAt ? (performance.now() - radarRecvAt) / 1000 : 0);
     const stale = r.offline || age == null || age > 45;
     el.className = r.offline || age == null || age > 300 ? "bad" : stale ? "warn" : "dim";
-    el.textContent = r.offline || age == null || age > 300 ? "ADS-B OFFLINE"
-      : `${r.aircraft.length} CONTACTS · ${r.radius_nm} NM · ${r.source || "--"} · ${stale ? "STALE " : ""}${ageText(age)}`;
+    el.textContent = r.offline || age == null || age > 300 ? L.tracker_offline
+      : `${r.aircraft.length} ${L.contacts} · ${r.radius_nm} NM · ${r.source || "--"} · ${stale ? "STALE " : ""}${ageText(age)}`;
     el.title = r.error || "";
     radarStale = stale;
   }
   let radarStale = true;
   setInterval(renderRadarInfo, 1000);
   async function loadRadar() {
-    try { onRadar(await api("/api/nearby")); } catch (e) { $("#radarInfo").textContent = "ADS-B OFFLINE"; }
+    try { onRadar(await api("/api/nearby")); } catch (e) { $("#radarInfo").textContent = L.tracker_offline; }
     const m = location.hash.match(/^#ac=([0-9a-f]{6})$/i);      // deep link: #ac=<icao hex> opens that aircraft
     if (m) selectAircraft(m[1].toLowerCase());
   }
