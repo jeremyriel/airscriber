@@ -1,0 +1,12 @@
+.venv/
+data/
+models/
+__pycache__/
+*.pyc
+.pytest_cache/
+settings.json
+.app-profile/
+data-demo/
+.tools-venv/
+config.local.toml
+*.log

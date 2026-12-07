@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirScriber Branding Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="gf" rel="stylesheet">
+<style>
+  :root { --ink:#11161d; --paper:#f4f6f8; --line:#d9dee5; --mut:#5d6875; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 "Inter", system-ui, "Segoe UI", sans-serif; }
+  header.top { padding:40px 48px 8px; max-width:1500px; margin:0 auto; }
+  header.top h1 { margin:0 0 6px; font-size:30px; letter-spacing:.5px; }
+  header.top p { margin:4px 0; color:var(--mut); max-width:900px; }
+  .wrap { max-width:1500px; margin:0 auto; padding:16px 48px 80px; }
+
+  /* Mixer */
+  .mixer { background:#fff; border:1px solid var(--line); border-radius:14px; padding:22px; margin:18px 0 40px; position:sticky; top:0; z-index:5; box-shadow:0 8px 30px rgba(17,22,29,.07); }
+  .mixer.collapsed .mix-body { display:none; }
+  .mix-head { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .mix-head h2 { margin:0 12px 0 0; font-size:18px; }
+  .mix-head label { font-size:12px; color:var(--mut); display:flex; flex-direction:column; gap:3px; }
+  .mix-head select { font:inherit; padding:6px 8px; border-radius:8px; border:1px solid var(--line); background:#fff; min-width:170px; }
+  .mix-head .pick { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  .pick code { background:#eef1f5; padding:6px 10px; border-radius:8px; font-size:13px; }
+  button.b { font:inherit; font-size:13px; padding:7px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.b:hover { background:#eef1f5; }
+  .mix-body { display:grid; grid-template-columns: 1.25fr 1fr; gap:16px; margin-top:18px; }
+  .mix-body .stack { display:flex; flex-direction:column; gap:16px; }
+
+  /* Combo grid */
+  .grid { display:grid; grid-template-columns: 1fr; gap:30px; }
+  .combo { background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .combo .meta { display:flex; justify-content:space-between; align-items:baseline; padding:12px 16px; border-bottom:1px solid var(--line); gap:10px; flex-wrap:wrap; }
+  .combo .meta b { font-size:16px; }
+  .combo .meta span { color:var(--mut); font-size:12.5px; }
+  .combo .body { display:grid; grid-template-columns: 1fr 1fr; }
+  .combo .cell { padding:0; border-right:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .combo .cell:nth-child(2n) { border-right:0; }
+  .combo .cell.full { grid-column: 1 / -1; border-right:0; }
+  .combo .cell > div { height:100%; }
+  .combo .foot { padding:10px 16px; display:flex; justify-content:flex-end; }
+
+  /* Lockup */
+  .stage { container-type:inline-size; display:flex; align-items:center; justify-content:center; padding:34px 18px; min-height:150px; position:relative; overflow:hidden; }
+  .stage.big { min-height:240px; padding:48px 24px; }
+  .lockup { display:inline-flex; align-items:center; gap:.42em; font-size:min(52px, 8.5cqw); line-height:1; position:relative; }
+  .stage.big .lockup { font-size:min(80px, 9cqw); }
+  .lockup svg.mk { width:1.25em; height:1.25em; flex:none; overflow:visible; }
+  .lockup .wm { white-space:nowrap; }
+  .lockup .wm .w2 { }
+  .mk .p { stroke:var(--p); fill:none; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; }
+  .mk .pf { fill:var(--p); stroke:none; }
+  .mk .a { stroke:var(--a); fill:none; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; }
+  .mk .af { fill:var(--a); stroke:none; }
+  .mk .o5 { opacity:.45; }
+
+  /* Treatments */
+  .t-glow .mk { filter: drop-shadow(0 0 3px var(--p)) drop-shadow(0 0 10px color-mix(in srgb, var(--p) 55%, transparent)); }
+  .t-glow .wm { text-shadow: 0 0 6px color-mix(in srgb, var(--p) 70%, transparent), 0 0 18px color-mix(in srgb, var(--p) 35%, transparent); }
+  .t-gradient .wm { background:linear-gradient(90deg, var(--p), var(--a)); -webkit-background-clip:text; background-clip:text; color:transparent !important; }
+  .t-outline .wm { color:transparent !important; -webkit-text-stroke: .035em var(--wmc); }
+  .t-chrome .wm { background:linear-gradient(180deg, #ffffff 0%, var(--wmc) 45%, color-mix(in srgb, var(--wmc) 40%, #000) 52%, var(--wmc) 100%); -webkit-background-clip:text; background-clip:text; color:transparent !important; }
+  .t-duotone .wm .w2 { color:var(--a); }
+  .t-shadow .wm { text-shadow: .06em .06em 0 var(--a); }
+  .t-shadow .mk { filter: drop-shadow(.05em .05em 0 var(--a)); }
+  .t-boxed { border: .06em solid var(--p); padding:.22em .4em; border-radius:.12em; }
+  .t-scan::after, .t-grain::after { content:""; position:absolute; inset:-6px; pointer-events:none; }
+  .t-scan::after { background:repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0 1px, transparent 1px 4px); mix-blend-mode:multiply; }
+  .t-grain::after { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"); mix-blend-mode:overlay; opacity:.6; }
+  .t-wide .wm { letter-spacing:.14em; }
+
+  /* App header mock */
+  .hdr { display:flex; align-items:center; gap:14px; padding:12px 16px; font-size:13px; }
+  .hdr .lockup { font-size:22px; }
+  .hdr .st { white-space:nowrap; opacity:.8; font-family:"JetBrains Mono", ui-monospace, monospace; font-size:12px; }
+  .hdr .live { margin-left:auto; display:flex; align-items:center; gap:8px; font-family:"JetBrains Mono", monospace; font-size:12px; }
+  .hdr .dot { width:9px; height:9px; border-radius:50%; background:var(--a); box-shadow:0 0 8px var(--a); }
+  .hdr .meter { width:110px; height:8px; border-radius:4px; background:color-mix(in srgb, var(--tx) 14%, transparent); overflow:hidden; }
+  .hdr .meter i { display:block; height:100%; width:62%; background:linear-gradient(90deg, var(--p), var(--a)); }
+  .appmock { border-top:1px solid color-mix(in srgb, var(--tx) 14%, transparent); display:grid; grid-template-columns: 1.4fr 1fr; gap:10px; padding:12px 16px 16px; font-family:"Segoe UI", system-ui, sans-serif; }
+  .appmock .card { border:1px solid color-mix(in srgb, var(--p) 35%, transparent); background:var(--sf); border-radius:6px; padding:9px 10px; font-size:12.5px; }
+  .appmock .card .t { font-family:"JetBrains Mono", monospace; font-size:11px; color:var(--mu); }
+  .appmock .card .cs { color:var(--a); font-weight:600; }
+  .appmock .rad { border:1px solid color-mix(in srgb, var(--p) 35%, transparent); background:var(--sf); border-radius:6px; position:relative; min-height:96px; overflow:hidden; }
+  .appmock .rad::before { content:""; position:absolute; left:50%; top:50%; width:84px; height:84px; transform:translate(-50%,-50%); border-radius:50%; border:1px solid color-mix(in srgb, var(--p) 55%, transparent); box-shadow: 0 0 0 20px color-mix(in srgb, var(--p) 6%, transparent); }
+  .appmock .rad::after { content:""; position:absolute; left:50%; top:50%; width:42px; height:2px; background:var(--p); transform-origin:0 50%; transform:rotate(-35deg); opacity:.85; }
+  .appmock .rad i { position:absolute; width:6px; height:6px; border-radius:50%; background:var(--a); }
+
+  /* Social card thumbnail */
+  .social { container-type:inline-size; width:100%; aspect-ratio:1200/630; position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:center; padding:5% 6%; gap:4%; }
+  .social .lockup { font-size:8.5cqw; }
+  .social .tag { font-family:"Segoe UI", system-ui, sans-serif; font-size:2.6cqw; opacity:.85; }
+  .social .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .social .chips span { font-family:"JetBrains Mono", monospace; font-size:1.9cqw; border:1px solid color-mix(in srgb, var(--p) 60%, transparent); border-radius:999px; padding:2px 8px; }
+  .social .deco { position:absolute; right:-8%; top:-20%; width:55%; aspect-ratio:1; border-radius:50%; border:2px solid color-mix(in srgb, var(--p) 25%, transparent); box-shadow:0 0 0 30px color-mix(in srgb, var(--p) 5%, transparent), 0 0 0 70px color-mix(in srgb, var(--p) 4%, transparent); }
+
+  /* Swatches */
+  .sw { display:grid; grid-template-columns: repeat(6, 1fr); }
+  .sw div { padding:10px 8px 8px; font-size:11px; font-family:"JetBrains Mono", monospace; min-height:78px; display:flex; flex-direction:column; justify-content:flex-end; }
+  .sw div em { font-style:normal; opacity:.85; font-size:10px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>AirScriber Branding Kit</h1>
+  <p>Thirty numbered combinations follow below. Each one pairs a logo mark, a wordmark font, a color palette and a stylization treatment.</p>
+  <p>Use the mixer to combine pieces from different combinations. The pick line next to the mixer gives the exact numbers to send back.</p>
+  <p>All fonts are SIL Open Font License faces from Google Fonts. The release can bundle any of them.</p>
+</header>
+
+<div class="wrap">
+  <section class="mixer" id="mixer">
+    <div class="mix-head">
+      <h2>Mixer</h2>
+      <label>Logo mark<select id="mLogo"></select></label>
+      <label>Wordmark font<select id="mFont"></select></label>
+      <label>Palette<select id="mPal"></select></label>
+      <label>Treatment<select id="mTreat"></select></label>
+      <div class="pick"><code id="pickLine"></code><button class="b" id="copyPick" type="button">Copy pick</button><button class="b" id="toggleMix" type="button">Collapse</button></div>
+    </div>
+    <div class="mix-body" id="mixBody"></div>
+  </section>
+
+  <section class="grid" id="grid"></section>
+</div>
+
+<script>
+// ---------- Logo marks (64x64, classes: p stroke primary, pf fill primary, a stroke accent, af fill accent) ----------
+const PLANE = "M4 30 L22 30 L14 15 L20 15 L33 30 L50 30 C58 30 58 34 50 34 L33 34 L20 49 L14 49 L22 34 L4 34 L1 32 Z";
+const A_PATH = "M16 54 L32 12 L48 54 M22 40 H42";
+const MARKS = [
+  ["Sweep", `<circle class="p" cx="32" cy="32" r="27"/><circle class="p o5" cx="32" cy="32" r="16"/><path class="af o5" d="M32 32 L32 5 A27 27 0 0 1 55.4 18.5 Z"/><path class="a" d="M32 32 L55.4 18.5"/><circle class="af" cx="45" cy="23" r="3.2"/><circle class="pf" cx="32" cy="32" r="2.6"/>`],
+  ["Flight Line", `<path class="p" d="M2 46 H12 L17 36 L23 56 L29 30 L35 50 L40 42 L45 46 H62"/><path class="pf" transform="translate(14 2) scale(.6)" d="${PLANE}"/>`],
+  ["Headset", `<path class="p" d="M12 38 A20 20 0 0 1 52 38"/><rect class="pf" x="7" y="36" width="10" height="17" rx="4"/><rect class="pf" x="47" y="36" width="10" height="17" rx="4"/><path class="a" d="M14 52 Q18 60 30 58"/><circle class="af" cx="31.5" cy="58" r="3"/>`],
+  ["Quill", `<path class="pf" d="M54 4 C34 8 20 24 14 52 L19 52 C25 34 36 20 54 4 Z"/><path class="p" d="M14 52 L10 60"/><path class="a" d="M26 58 q5 -6 10 0 t10 0 t10 0"/>`],
+  ["Callout", `<path class="p" d="M10 12 H54 A4 4 0 0 1 58 16 V40 A4 4 0 0 1 54 44 H28 L17 55 V44 H10 A4 4 0 0 1 6 40 V16 A4 4 0 0 1 10 12 Z"/><path class="a" d="M16 28 H48 M20 21 H44 M26 35 H38"/>`],
+  ["Wave to Text", `<path class="p" d="M5 32 V32 M10 24 V40 M15 16 V48 M20 26 V38 M25 20 V44"/><path class="a" d="M34 20 H60 M34 28 H56 M34 36 H60 M34 44 H50"/>`],
+  ["Mast", `<path class="p" d="M32 16 L22 60 M32 16 L42 60 M25.5 46 H38.5 M28 34 H36"/><path class="a" d="M22 6 A13 13 0 0 0 22 24 M42 6 A13 13 0 0 1 42 24 M15 2 A20 20 0 0 0 15 28 M49 2 A20 20 0 0 1 49 28"/><circle class="af" cx="32" cy="14" r="3.4"/>`],
+  ["Runway", `<path class="p" d="M25 6 H39 L56 58 H8 Z"/><path class="a" d="M32 12 V20 M32 27 V36 M32 43 V54"/>`],
+  ["Rose", `<circle class="p o5" cx="32" cy="32" r="19"/><path class="p" d="M32 3 L37 27 L61 32 L37 37 L32 61 L27 37 L3 32 L27 27 Z"/><path class="af" d="M32 3 L37 27 L32 32 L27 27 Z"/>`],
+  ["Transponder", `<path class="p" d="M32 4 L56 18 V46 L32 60 L8 46 V18 Z"/><path class="a" d="M16 34 H22 L25 26 L30 42 L34 22 L38 38 L41 32 H48"/>`],
+  ["Winged Mic", `<rect class="p" x="26" y="8" width="12" height="24" rx="6"/><path class="p" d="M21 27 A11 11 0 0 0 43 27 M32 38 V46 M24 46 H40"/><path class="a" d="M21 18 C14 16 8 18 2 14 M21 23 C14 22 9 24 4 22 M43 18 C50 16 56 18 62 14 M43 23 C50 22 55 24 60 22"/>`],
+  ["Squelch", `<rect class="pf" x="6" y="36" width="7" height="20" rx="1.5"/><rect class="pf" x="16" y="26" width="7" height="30" rx="1.5"/><rect class="pf" x="26" y="14" width="7" height="42" rx="1.5"/><rect class="pf" x="36" y="22" width="7" height="34" rx="1.5"/><rect class="pf" x="46" y="32" width="7" height="24" rx="1.5"/><path class="a" stroke-dasharray="4 4" d="M2 24 H62"/>`],
+  ["Contrail", `<path class="p" stroke-width="5" d="M4 54 C22 50 38 32 56 12"/><path class="a" d="M4 61 C24 57 42 40 61 22"/><circle class="af" cx="57" cy="11" r="4"/>`],
+  ["Morse", `<circle class="pf" cx="10" cy="22" r="5"/><rect class="pf" x="20" y="17" width="34" height="10" rx="5"/><circle class="af" cx="10" cy="44" r="5"/><circle class="af" cx="28" cy="44" r="5"/><circle class="af" cx="46" cy="44" r="5"/>`],
+  ["Monogram", `<rect class="p" x="4" y="8" width="56" height="48" rx="9"/><path class="p" d="M12 46 L21 18 L30 46 M15.5 36 H26.5"/><path class="a" d="M52 21 C48 17 38 17 38 24 C38 32 53 30 53 38 C53 45 42 47 37 42"/>`],
+  ["Vector A", `<path class="pf" d="M32 4 L58 58 L32 45 L6 58 Z"/><path class="a" d="M20 38 Q32 31 44 38"/>`],
+  ["Wings", `<circle class="p" cx="32" cy="32" r="9"/><path class="a" d="M26 32 Q29 27 32 32 T38 32"/><path class="p" d="M23 28 C15 24 9 24 2 22 M23 33 C15 31 9 31 4 31 M24 38 C18 38 12 39 8 41 M41 28 C49 24 55 24 62 22 M41 33 C49 31 55 31 60 31 M40 38 C46 38 52 39 56 41"/>`],
+  ["Sine Disc", `<circle class="p" cx="32" cy="32" r="27"/><path class="a" d="M9 32 C17 12 24 12 32 32 S47 52 55 32"/>`],
+  ["Reel", `<rect class="p" x="4" y="14" width="56" height="36" rx="5"/><circle class="p" cx="21" cy="32" r="9"/><circle class="p" cx="43" cy="32" r="9"/><circle class="af" cx="21" cy="32" r="2.5"/><circle class="af" cx="43" cy="32" r="2.5"/><path class="a" d="M21 41 H43"/>`],
+  ["Keycap", `<circle class="p" cx="32" cy="32" r="27"/><circle class="p o5" cx="32" cy="32" r="21"/><path class="a" d="M21 46 L32 18 L43 46 M25 37 H39"/>`],
+  ["VOR", `<path class="p" d="M20 11 H44 L56 32 L44 53 H20 L8 32 Z"/><circle class="p o5" cx="32" cy="32" r="12"/><path class="a" d="M32 32 L46 14"/><circle class="af" cx="32" cy="32" r="3"/>`],
+  ["Beacon", `<path class="af o5" d="M26 21 L2 12 V30 Z M38 21 L62 12 V30 Z"/><rect class="pf" x="26" y="16" width="12" height="10" rx="2"/><path class="pf" d="M28 60 L30 28 H34 L36 60 Z"/>`],
+  ["Windsock", `<path class="p" d="M10 4 V60"/><path class="pf" d="M12 9 L24 10.5 L24 28.5 L12 30 Z"/><path class="af" d="M24 10.5 L36 12 L36 27 L24 28.5 Z"/><path class="pf" d="M36 12 L48 13.5 L48 25.5 L36 27 Z"/><path class="af" d="M48 13.5 L58 15 L58 24 L48 25.5 Z"/>`],
+  ["Paper Plane", `<path class="p" d="M5 30 L59 8 L41 54 L31 37 Z M31 37 L59 8"/><path class="a" d="M5 54 q6 -6 12 0 t12 0"/>`],
+  ["Scope", `<rect class="p" x="4" y="10" width="56" height="44" rx="6"/><path class="p o5" stroke-width="1.5" d="M4 32 H60 M32 10 V54"/><path class="a" d="M8 32 C14 32 15 18 20 18 S26 46 32 46 S38 22 44 22 S50 32 56 32"/>`],
+  ["Signal A", `<path class="p" d="M14 60 L32 22 L50 60 M21 47 H43"/><path class="a" d="M24 14 A11 11 0 0 1 40 14 M18 8 A19 19 0 0 1 46 8"/>`],
+  ["Logbook", `<rect class="p" x="12" y="6" width="42" height="52" rx="4"/><path class="p" d="M20 6 V58"/><path class="a" d="M26 22 L30 22 L33 15 L37 30 L40 22 L46 22"/><path class="p o5" stroke-width="2" d="M26 38 H46 M26 45 H42"/>`],
+  ["Dish", `<path class="p" d="M12 18 A28 28 0 0 0 46 52 Z"/><path class="p" d="M29 35 L40 24 M20 60 H38 M29 44 L29 60"/><circle class="af" cx="42" cy="22" r="3.4"/><path class="a" d="M48 12 A10 10 0 0 1 52 20 M51 5 A18 18 0 0 1 59 18"/>`],
+  ["Cursor A", `<path class="p" d="${A_PATH}"/><rect class="af" x="52" y="14" width="6" height="40" rx="1"><animate attributeName="opacity" values="1;1;0;0" dur="1.1s" repeatCount="indefinite"/></rect>`],
+  ["Patch", `<path class="p" d="M32 4 L56 12 V32 C56 46 46 56 32 60 C18 56 8 46 8 32 V12 Z"/><path class="pf" transform="translate(32 33) rotate(-90) scale(.42) translate(-30 -32)" d="${PLANE}"/><path class="a" d="M15 20 H22 M42 20 H49"/>`],
+];
+
+// ---------- Fonts (all SIL OFL on Google Fonts) ----------
+const FONTS = [
+  ["Orbitron", 800], ["Michroma", 400], ["Audiowide", 400], ["Oxanium", 700], ["Chakra Petch", 700],
+  ["Saira Stencil One", 400], ["Black Ops One", 400], ["Russo One", 400], ["Exo 2", 800], ["Rajdhani", 700],
+  ["Teko", 600], ["Bebas Neue", 400], ["Big Shoulders Display", 800], ["Barlow Condensed", 700], ["Space Grotesk", 700],
+  ["Sora", 700], ["Syne", 800], ["Unbounded", 700], ["Krona One", 400], ["Lexend", 700],
+  ["Outfit", 700], ["Montserrat", 800], ["Archivo Black", 400], ["Righteous", 400], ["Quantico", 700],
+  ["Goldman", 700], ["Share Tech Mono", 400], ["Space Mono", 700], ["Fraunces", 800], ["Stardos Stencil", 700],
+];
+
+// ---------- Palettes: bg, surface, primary, accent, text, muted ----------
+const PALS = [
+  ["Night Scope",   "#03070d", "#0a1a2a", "#00f0ff", "#ffb000", "#cfeaf2", "#6c8a99"],
+  ["Sectional",     "#f3efe3", "#ffffff", "#1d4f91", "#c2185b", "#1b2430", "#6b7280"],
+  ["Tower Cab",     "#0e1116", "#171c24", "#7ee787", "#f0b429", "#e6edf3", "#7d8590"],
+  ["Ramp Amber",    "#14100a", "#201a10", "#ffb000", "#ff5e3a", "#f6ead2", "#9a8b6e"],
+  ["Jet Stream",    "#0b1026", "#141b3d", "#6c8cff", "#40e0d0", "#e3e8ff", "#8590b8"],
+  ["Runway Lights", "#0a0a0a", "#161616", "#ffffff", "#00c853", "#f2f2f2", "#8a8a8a"],
+  ["Olive Drab",    "#1d2116", "#272c1e", "#c5b36b", "#e2672b", "#ece6cf", "#959274"],
+  ["Ice Blue",      "#eef5fb", "#ffffff", "#0b6aa2", "#ff7a00", "#0f1e2b", "#5b6b78"],
+  ["Magenta Ops",   "#120a16", "#1d1124", "#ff3ea5", "#39ffd6", "#f6e6f1", "#9b84a3"],
+  ["Hazard",        "#111111", "#1b1b1b", "#ffd400", "#ffffff", "#f5f5f5", "#9a9a9a"],
+  ["Paper Log",     "#fbf8f1", "#ffffff", "#222222", "#d6452b", "#1e1e1e", "#6e6a63"],
+  ["Deep Sea",      "#021a1e", "#06282e", "#2de2c4", "#ffcb47", "#d8f3ee", "#6c9a93"],
+  ["Sunset Pattern","#1a0f1f", "#26162d", "#ff8a3d", "#ffd166", "#fbe9dd", "#a48b97"],
+  ["Glass Cockpit", "#05080a", "#0d1418", "#25d0ff", "#ff2bd6", "#e2f6ff", "#6f8892"],
+  ["Desert Strip",  "#f5ece0", "#fffaf3", "#a0522d", "#2f6f6f", "#2b1d12", "#7a6a5a"],
+  ["Mono Signal",   "#ffffff", "#f4f4f4", "#000000", "#ff3b30", "#111111", "#6b6b6b"],
+  ["Aurora",        "#07121a", "#0e1f2b", "#8af7c1", "#b98aff", "#e4fff3", "#7a9a90"],
+  ["Navy Brass",    "#0c1b2e", "#13263f", "#d4a24c", "#7fc8f8", "#f1ead9", "#8a9bb0"],
+  ["Safety Orange", "#f7f7f5", "#ffffff", "#ff5f00", "#1f2a44", "#14181f", "#666b74"],
+  ["Phosphor",      "#020802", "#081408", "#33ff66", "#b6ff00", "#c8ffd4", "#5f8f68"],
+  ["Slate",         "#1e252e", "#28313c", "#9fb3c8", "#f6c177", "#e8edf2", "#8292a3"],
+  ["Cherry Tail",   "#fff7f5", "#ffffff", "#c8102e", "#00205b", "#1a1a1a", "#6a6a6a"],
+  ["Violet Hour",   "#100c24", "#1a1536", "#a78bfa", "#fbbf24", "#ece8ff", "#8b84ad"],
+  ["Forest Strip",  "#0f1a14", "#17261d", "#7bd389", "#ffe08a", "#e5f2e8", "#7f9a86"],
+  ["Copper Wire",   "#161210", "#211b17", "#e07a3f", "#62c3c9", "#f3e6dc", "#9a8778"],
+  ["Cloud Deck",    "#eef1f6", "#ffffff", "#334a6b", "#00a6a6", "#16202e", "#64708a"],
+  ["Infrared",      "#0c0606", "#1a0c0c", "#ff4d4d", "#ffb3a7", "#ffe9e6", "#a37d79"],
+  ["Mint Chart",    "#f2faf6", "#ffffff", "#0f7b5f", "#ff6b6b", "#10241d", "#5d7a6f"],
+  ["Gunmetal",      "#15181b", "#1f2327", "#c9d1d9", "#58a6ff", "#eef2f6", "#8b949e"],
+  ["Sodium Lamp",   "#120d05", "#1e160a", "#ffa733", "#ffe7b3", "#fff1d9", "#a28d6c"],
+];
+
+const TREATS = ["glow", "flat", "gradient", "outline", "chrome", "duotone", "shadow", "boxed", "scan", "grain", "wide"];
+const TREAT_FOR = ["glow","flat","glow","duotone","shadow","wide","grain","flat","gradient","boxed",
+                   "duotone","flat","glow","shadow","chrome","flat","gradient","boxed","glow","flat",
+                   "outline","duotone","scan","wide","gradient","shadow","glow","boxed","duotone","grain"];
+const COMBO_NAMES = MARKS.map(m => m[0]);
+
+// ---------- Load fonts ----------
+document.getElementById("gf").href = "https://fonts.googleapis.com/css2?" +
+  FONTS.map(([f, w]) => "family=" + f.replace(/ /g, "+") + ":wght@" + w).join("&") +
+  "&family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;600;700&display=swap";
+
+// ---------- Color helpers ----------
+function lum(hex) {
+  const v = hex.replace("#", "").match(/../g).map(h => parseInt(h, 16) / 255)
+    .map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+}
+function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+const isDark = hex => lum(hex) < 0.2;
+function pick(c, bg, alt) { return contrast(c, bg) >= 3 ? c : alt; }
+
+// Palette vars for the native background, or for the inverse background.
+function vars(pal, inverse) {
+  const [, bg, sf, p, a, tx, mu] = pal;
+  if (!inverse) return { bg, sf, p, a, tx, mu, wmc: tx };
+  const ib = isDark(bg) ? "#f4f6f8" : "#0b0f14";
+  const ink = isDark(bg) ? "#10161d" : "#f2f5f8";
+  return { bg: ib, sf: isDark(ib) ? "#141a21" : "#ffffff", p: pick(p, ib, ink), a: pick(a, ib, ink), tx: ink, mu: isDark(ib) ? "#8b949e" : "#5d6875", wmc: ink };
+}
+function styleVars(v) { return `--bg:${v.bg};--sf:${v.sf};--p:${v.p};--a:${v.a};--tx:${v.tx};--mu:${v.mu};--wmc:${v.wmc};background:${v.bg};color:${v.tx};`; }
+
+// ---------- Builders ----------
+function lockup(mi, fi, treat) {
+  const [fam, w] = FONTS[fi];
+  return `<span class="lockup t-${treat}"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true">${MARKS[mi][1]}</svg>` +
+    `<span class="wm" style="font-family:'${fam}';font-weight:${w};color:var(--wmc)">Air<span class="w2">Scriber</span></span></span>`;
+}
+function stage(mi, fi, pi, treat, inverse, big) {
+  const v = vars(PALS[pi], inverse);
+  return `<div class="stage${big ? " big" : ""}" style="${styleVars(v)}">${lockup(mi, fi, treat)}</div>`;
+}
+function header(mi, fi, pi, treat) {
+  const v = vars(PALS[pi], false);
+  return `<div style="${styleVars(v)}"><div class="hdr">${lockup(mi, fi, treat)}<span class="st">KORD // TOWER LOG</span>` +
+    `<span class="live"><span class="meter"><i></i></span><span class="dot"></span>LIVE</span></div>` +
+    `<div class="appmock"><div class="card"><div class="t">14:32:08 CST · 6.4 s</div><span class="cs">UAL1482</span> cleared to land runway two eight center.</div>` +
+    `<div class="rad"><i style="left:62%;top:30%"></i><i style="left:30%;top:58%"></i><i style="left:70%;top:66%"></i></div></div></div>`;
+}
+function social(mi, fi, pi, treat) {
+  const v = vars(PALS[pi], false);
+  return `<div class="social" style="${styleVars(v)}"><div class="deco"></div>${lockup(mi, fi, treat)}` +
+    `<div class="tag">Airband reception and logging software. Live transcription on your own computer.</div>` +
+    `<div class="chips"><span>Squelch capture</span><span>Whisper transcripts</span><span>ADS-B match</span><span>Searchable log</span><span>MIT licensed</span></div></div>`;
+}
+function swatches(pi) {
+  const [, bg, sf, p, a, tx, mu] = PALS[pi];
+  const roles = [["Background", bg], ["Surface", sf], ["Primary", p], ["Accent", a], ["Text", tx], ["Muted", mu]];
+  return `<div class="sw">` + roles.map(([r, c]) => {
+    const fg = contrast(c, "#000000") > contrast(c, "#ffffff") ? "#000" : "#fff";
+    const cr = r === "Background" ? "" : `<em>${contrast(c, bg).toFixed(1)}:1 on bg</em>`;
+    return `<div style="background:${c};color:${fg}"><b>${r}</b>${c}${cr}</div>`;
+  }).join("") + `</div>`;
+}
+const n2 = i => String(i + 1).padStart(2, "0");
+
+// ---------- Combo grid ----------
+const grid = document.getElementById("grid");
+grid.innerHTML = MARKS.map((m, i) => {
+  const t = TREAT_FOR[i];
+  return `<article class="combo" id="c${n2(i)}">
+    <div class="meta"><b>${n2(i)} · ${COMBO_NAMES[i]}</b>
+      <span>Logo ${n2(i)} ${m[0]} · Font ${n2(i)} ${FONTS[i][0]} · Palette ${n2(i)} ${PALS[i][0]} · Treatment ${t}</span></div>
+    <div class="body">
+      <div class="cell">${stage(i, i, i, t, false)}</div>
+      <div class="cell">${stage(i, i, i, t, true)}</div>
+      <div class="cell">${header(i, i, i, t)}</div>
+      <div class="cell">${social(i, i, i, t)}</div>
+      <div class="cell full">${swatches(i)}</div>
+    </div>
+    <div class="foot"><button class="b" type="button" data-load="${i}">Load in mixer</button></div>
+  </article>`;
+}).join("");
+
+// ---------- Mixer ----------
+const $ = id => document.getElementById(id);
+const opt = (arr, label) => arr.map((x, i) => `<option value="${i}">${n2(i)} ${label(x)}</option>`).join("");
+$("mLogo").innerHTML = opt(MARKS, x => x[0]);
+$("mFont").innerHTML = opt(FONTS, x => x[0]);
+$("mPal").innerHTML = opt(PALS, x => x[0]);
+$("mTreat").innerHTML = TREATS.map(t => `<option value="${t}">${t}</option>`).join("");
+function renderMix() {
+  const mi = +$("mLogo").value, fi = +$("mFont").value, pi = +$("mPal").value, t = $("mTreat").value;
+  $("mixBody").innerHTML = `<div class="stack">${stage(mi, fi, pi, t, false, true)}${stage(mi, fi, pi, t, true, true)}</div>` +
+    `<div class="stack">${header(mi, fi, pi, t)}${social(mi, fi, pi, t)}${swatches(pi)}</div>`;
+  $("pickLine").textContent = `Logo ${n2(mi)} · Font ${n2(fi)} · Palette ${n2(pi)} · Treatment ${t}`;
+}
+["mLogo", "mFont", "mPal", "mTreat"].forEach(id => $(id).addEventListener("change", renderMix));
+grid.addEventListener("click", e => {
+  const b = e.target.closest("[data-load]"); if (!b) return;
+  const i = +b.dataset.load;
+  $("mLogo").value = i; $("mFont").value = i; $("mPal").value = i; $("mTreat").value = TREAT_FOR[i];
+  $("mixer").classList.remove("collapsed"); $("toggleMix").textContent = "Collapse";
+  renderMix(); window.scrollTo({ top: 0, behavior: "smooth" });
+});
+$("copyPick").addEventListener("click", () => navigator.clipboard.writeText($("pickLine").textContent));
+$("toggleMix").addEventListener("click", () => {
+  const c = $("mixer").classList.toggle("collapsed");
+  $("toggleMix").textContent = c ? "Expand" : "Collapse";
+});
+$("mixer").classList.add("collapsed"); $("toggleMix").textContent = "Expand";
+renderMix();
+</script>
+</body>
+</html>

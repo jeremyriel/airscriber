@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirScriber</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="gridbg" aria-hidden="true"></div>
+
+<header class="hud-top">
+  <div class="brand">
+    <h1 class="logo"><img src="logo-lockup.svg" alt="AirScriber"></h1>
+    <div class="sub"><span id="stName">----</span> <span class="sep">//</span> <span id="stFreq">---.---</span> MHz <span class="sep">//</span> <span id="stDesc"></span><span id="demoBadge" class="demo-badge" hidden title="Synthetic audio and fictional traffic">DEMO DATA</span></div>
+  </div>
+
+  <div class="rx-block">
+    <div id="rxLamp" class="rx-lamp"><span>RX</span></div>
+    <div class="meter-wrap">
+      <div class="meter-label"><span>SIGNAL <b id="clipBadge" class="clip" hidden title="Input is clipping: turn the radio volume down">CLIP</b></span><span id="lvlText">-- dBFS</span></div>
+      <div class="meter"><div id="meterFill" class="meter-fill"></div><div id="meterThr" class="meter-thr" title="squelch-break threshold"></div><div id="meterFloor" class="meter-floor" title="noise floor"></div></div>
+      <canvas id="scope" class="scope" width="600" height="46"></canvas>
+    </div>
+  </div>
+
+  <div class="clock-block">
+    <div id="clock" class="clock">--:--:--</div>
+    <div class="clock-sub"><span id="clockDate">----</span> <span id="clockTz"></span></div>
+    <div id="syncBadge" class="badge warn" title="">SYNC …</div>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="feed-col">
+    <div class="toolbar panel">
+      <div class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg>
+        <input id="q" type="search" placeholder="SEARCH TRANSCRIPTS / CALLSIGNS" autocomplete="off">
+      </div>
+      <input id="date" type="date" title="Filter by day (station time)">
+      <button id="liveBtn" class="btn active" title="Return to live feed"><span class="dot"></span>LIVE</button>
+      <button id="setBtn" class="btn admin" title="Settings: storage location, CSV export" aria-haspopup="dialog">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>SETTINGS</button>
+      <div id="pipeline" class="pipeline" title="Transcription pipeline"></div>
+    </div>
+
+    <div id="feedHead" class="feed-head"><span id="feedTitle">LIVE TRANSMISSION LOG</span><span id="feedCount"></span></div>
+    <div id="feed" class="feed"></div>
+    <button id="more" class="btn more" hidden>LOAD OLDER</button>
+    <div id="empty" class="empty" hidden>
+      <div class="empty-ring"></div>
+      <p>NO TRANSMISSIONS LOGGED YET</p>
+      <p class="dim">Monitoring the frequency. Voice traffic that breaks squelch will appear here.</p>
+    </div>
+  </section>
+
+  <aside class="side-col">
+    <div class="panel radar-panel">
+      <div class="panel-title"><span>PROXIMITY // ADS-B</span><span id="radarInfo" class="dim">--</span></div>
+      <div class="radar-wrap">
+        <canvas id="radar" width="520" height="520" title="Click an aircraft for details"></canvas>
+        <div id="acCard" class="ac-card" role="dialog" aria-label="Aircraft details" hidden></div>
+      </div>
+      <div id="radarList" class="radar-list"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span>SYSTEM</span><span id="upt" class="dim"></span></div>
+      <dl id="sys" class="sys"></dl>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span>LOG STATISTICS</span></div>
+      <div id="stats" class="stats"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span>EVENT STREAM</span></div>
+      <ul id="events" class="events"></ul>
+    </div>
+  </aside>
+</main>
+
+<div id="player" class="player" hidden>
+  <button id="pPlay" class="pbtn" aria-label="play/pause"></button>
+  <div class="pinfo"><div id="pTitle">--</div><div class="pbar" id="pBar"><div id="pFill"></div></div></div>
+  <div id="pTime" class="ptime">0:00</div>
+  <button id="pClean" class="pclean" aria-pressed="false" title="Remove static (declip + noise reduction) while listening">CLEAN</button>
+  <button id="pClose" class="pclose" aria-label="close">✕</button>
+</div>
+
+<!-- settings drawer -->
+<div id="drawer" class="drawer" hidden>
+  <div class="drawer-scrim" data-close></div>
+  <section class="drawer-panel panel" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="panel-title"><span id="setTitle">SETTINGS</span><button class="xbtn" data-close aria-label="Close settings">✕</button></div>
+    <div class="tabs" role="tablist">
+      <button class="tab active" role="tab" data-tab="station" aria-selected="true">STATION</button>
+      <button class="tab" role="tab" data-tab="storage" aria-selected="false">STORAGE</button>
+      <button class="tab" role="tab" data-tab="audio" aria-selected="false">AUDIO</button>
+      <button class="tab" role="tab" data-tab="radar" aria-selected="false">RADAR</button>
+      <button class="tab" role="tab" data-tab="export" aria-selected="false">CSV EXPORT</button>
+    </div>
+
+    <div class="pane" data-pane="audio" hidden>
+      <div class="fs-label">RADIO INPUT (RECORDING)</div>
+      <p class="hint">The sound-card input the radio feeds. A change re-measures the noise floor. Keep the radio quiet for 2 seconds afterward.</p>
+      <div class="aud-row">
+        <select id="audIn" class="sel" aria-label="Recording input"></select>
+        <button id="audInApply" class="btn sm primary" type="button">USE</button>
+      </div>
+      <div class="aud-meter"><div class="meter"><div id="audFill" class="meter-fill"></div><div id="audThr" class="meter-thr"></div></div>
+        <span id="audLvl" class="dim mono">--</span></div>
+      <div id="audInMsg" class="msg" hidden></div>
+      <p class="hint small">Aim for loud transmissions peaking around <b>-6 dB</b> with no CLIP warning. Turn the radio volume down at any CLIP warning.</p>
+
+      <div class="fs-label" style="margin-top:22px">TRANSCRIPTION MODELS</div>
+      <p class="hint">Two Whisper models transcribe each transmission. The primary transcript comes first. The other appears underneath.
+        Use <b>✎ CORRECT TRANSCRIPT</b> on any transmission to type what was really said. Corrections score both models.</p>
+      <div id="asrBox" class="sto-card"></div>
+      <label class="chk"><input type="checkbox" id="asrAuto"> Automatically use the more accurate model (after 5 corrected transmissions)</label>
+
+      <div class="fs-label" style="margin-top:22px">PLAYBACK (SPEAKERS)</div>
+      <p class="hint">The speakers for clip playback. The Windows default may be the radio sound card's empty headphone jack.</p>
+      <div class="aud-row">
+        <select id="audOut" class="sel" aria-label="Playback device"></select>
+        <button id="audTest" class="btn sm" type="button">▶ TEST TONE</button>
+      </div>
+      <button id="audPerm" class="btn sm" type="button" hidden>ALLOW DEVICE NAMES</button>
+      <div id="audOutMsg" class="msg" hidden></div>
+    </div>
+
+    <div class="pane" data-pane="station">
+      <div class="fs-label">AIRPORT AND FREQUENCY</div>
+      <p class="hint">The airport and frequency you are logging. Tune your radio to this frequency yourself.
+        AirScriber never controls the radio. The frequency is a label that goes into the log, the header and exports.</p>
+      <form id="stLookupForm" class="aud-row">
+        <input id="stIcao" class="st-in" maxlength="6" placeholder="ICAO, e.g. KORD" aria-label="Airport identifier" autocomplete="off" spellcheck="false">
+        <button class="btn sm primary" type="submit">LOOK UP</button>
+      </form>
+      <p class="hint small">Look up fills in the name, coordinates, runways and published frequencies from FAA airport data.</p>
+      <div id="stFreqs" class="st-freqs" hidden></div>
+      <div class="st-grid">
+        <label>FREQUENCY (MHZ)<input id="stF" class="st-in" inputmode="decimal" placeholder="120.750"></label>
+        <label>FACILITY<input id="stFac" class="st-in" list="stFacList" placeholder="Tower"></label>
+        <label class="wide">AIRPORT NAME<input id="stAirport" class="st-in" placeholder="Chicago O'Hare International"></label>
+        <label>CITY<input id="stCity" class="st-in" placeholder="Chicago, Illinois"></label>
+        <label>HEADER TEXT<input id="stDescIn" class="st-in" placeholder="O'Hare Tower"></label>
+        <label>LATITUDE, LONGITUDE<input id="stLatLon" class="st-in" placeholder="41.9769, -87.9081"></label>
+        <label>TIME ZONE<input id="stTz" class="st-in" list="stTzList" placeholder="America/Chicago"></label>
+        <label class="wide">RUNWAYS<input id="stRwy" class="st-in" placeholder="10L/28R, 10C/28C"></label>
+        <label class="wide">LOCAL NAMES TO CAPITALIZE<input id="stVocab" class="st-in" placeholder="O'Hare, Chicago"></label>
+      </div>
+      <datalist id="stFacList"><option>Tower</option><option>Ground</option><option>Approach</option><option>Departure</option><option>Clearance</option><option>CTAF</option><option>UNICOM</option><option>ATIS</option></datalist>
+      <datalist id="stTzList"><option>America/New_York</option><option>America/Chicago</option><option>America/Denver</option><option>America/Phoenix</option><option>America/Los_Angeles</option><option>America/Anchorage</option><option>Pacific/Honolulu</option><option>Europe/London</option><option>UTC</option></datalist>
+      <div class="pl-actions">
+        <button class="btn sm" id="stReset" type="button">RESET TO CONFIG FILE</button>
+        <span class="grow"></span>
+        <button class="btn primary" id="stSave" type="button">SAVE</button>
+      </div>
+      <div id="stMsg" class="msg" hidden></div>
+    </div>
+
+    <div class="pane" data-pane="storage" hidden>
+      <p class="hint">The library holds the database, audio recordings and CSV exports in one data folder.
+        Pick a folder on an external drive to store it there. Logs stay on this computer.</p>
+      <div id="stoCurrent" class="sto-card"></div>
+      <div id="stoProgress" class="sto-progress" hidden>
+        <div class="sp-head"><span id="spPhase">…</span><span id="spPct"></span></div>
+        <div class="sp-bar"><div id="spFill"></div></div>
+        <div id="spDetail" class="dim"></div>
+      </div>
+      <div id="stoMsg" class="msg" hidden></div>
+      <button id="stoChange" class="btn">CHANGE LOCATION…</button>
+
+      <div id="fsBox" class="fs" hidden>
+        <div class="fs-label">DRIVES</div>
+        <div id="fsDrives" class="fs-drives"></div>
+        <div class="fs-label">FOLDER</div>
+        <form id="fsForm" class="fs-path">
+          <button type="button" id="fsUp" class="btn sm" title="Parent folder" aria-label="Parent folder">↑</button>
+          <input id="fsPath" spellcheck="false" autocomplete="off" aria-label="Folder path">
+          <button type="submit" class="btn sm">GO</button>
+        </form>
+        <ul id="fsList" class="fs-list" aria-label="Subfolders"></ul>
+        <div class="fs-new">
+          <button type="button" id="fsNewBtn" class="btn sm">+ NEW FOLDER</button>
+          <form id="fsNewForm" hidden><input id="fsNewName" placeholder="Folder name" maxlength="80" aria-label="New folder name"><button class="btn sm" type="submit">CREATE</button></form>
+        </div>
+        <div id="fsInfo" class="fs-info"></div>
+        <fieldset id="fsModes" class="modes">
+          <legend>WHAT TO DO WITH THE CURRENT LIBRARY</legend>
+          <label data-mode="move"><input type="radio" name="mode" value="move" checked><span><b>MOVE</b> Copy everything to the new folder, verify it, then delete the originals.</span></label>
+          <label data-mode="copy"><input type="radio" name="mode" value="copy"><span><b>COPY</b> Copy everything and keep the original as a backup. New recordings go to the new folder.</span></label>
+          <label data-mode="switch"><input type="radio" name="mode" value="switch"><span><b>SWITCH</b> <i id="switchDesc">Start a new, empty library in that folder. The current library stays where it is.</i></span></label>
+        </fieldset>
+        <div class="fs-actions">
+          <button type="button" id="fsCancel" class="btn">CANCEL</button>
+          <button type="button" id="fsApply" class="btn primary">USE THIS FOLDER</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" data-pane="radar" hidden>
+      <div class="fs-label">RADAR PLACES</div>
+      <p class="hint">Points shown on the radar. Paste coordinates as <b>latitude, longitude</b>. In Google Maps, right-click a
+        spot and click the numbers to copy them. <b>CENTER</b> is the middle of the radar and the point for the aircraft search
+        and distances. <b>FIELD</b> is the airport whose radio you log. Heard callsigns are matched to aircraft near it.</p>
+      <div class="pl-head"><span>LABEL</span><span>LATITUDE, LONGITUDE</span><span>TYPE</span><span>CENTER</span><span>FIELD</span><span></span></div>
+      <div id="plList" class="pl-list"></div>
+      <div class="pl-actions">
+        <button class="btn sm" id="plAdd" type="button">+ ADD PLACE</button>
+        <button class="btn sm" id="plReset" type="button">RESET TO DEFAULTS</button>
+        <span class="grow"></span>
+        <button class="btn primary" id="plSave" type="button">SAVE</button>
+      </div>
+      <div id="plMsg" class="msg" hidden></div>
+    </div>
+
+    <div class="pane" data-pane="export" hidden>
+      <p class="hint">Export transmissions as a CSV file for Excel. Each row holds the time, callsigns, transcript, ADS-B match and audio file path.
+        Files go to the <b>exports</b> folder of the library and download to this browser.</p>
+      <form id="expForm" class="exp-form">
+        <label>FROM <input type="date" id="expFrom"></label>
+        <label>TO <input type="date" id="expTo"></label>
+        <button class="btn primary" type="submit">EXPORT CSV</button>
+      </form>
+      <p class="dim small">Leave both dates empty to export everything. Dates are days in station time.</p>
+      <div id="expMsg" class="msg" hidden></div>
+    </div>
+  </section>
+</div>
+
+<!-- confirmation modal -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-box panel" role="alertdialog" aria-modal="true" aria-labelledby="mTitle" aria-describedby="mBody">
+    <div class="panel-title"><span id="mTitle"></span><span id="mStep" class="dim"></span></div>
+    <div id="mBody" class="modal-body"></div>
+    <div class="modal-actions">
+      <button id="mCancel" class="btn">CANCEL</button>
+      <button id="mOk" class="btn"></button>
+    </div>
+  </div>
+</div>
+
+<template id="tplConv">
+  <article class="conv">
+    <div class="conv-head">
+      <div class="conv-time"><div class="t"></div><div class="d"></div></div>
+      <div class="conv-main">
+        <div class="conv-tags"></div>
+        <div class="conv-summary"></div>
+      </div>
+      <div class="conv-meta"><div class="n"></div><div class="dur"></div></div>
+      <button class="conv-play" title="Play conversation" aria-label="play conversation"></button>
+      <div class="chev" aria-hidden="true"></div>
+    </div>
+    <div class="conv-body"></div>
+  </article>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>

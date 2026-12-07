@@ -1,0 +1,83 @@
+# AirScriber configuration. Restart the app after editing.
+# The station and radar places can also be edited in the app under Settings. Those edits win over this file.
+
+[server]
+host = "127.0.0.1"        # "0.0.0.0" exposes the app on your network (see docs/tutorials/10-public-hosting.md)
+port = 47823
+read_only = false         # true = public-safe mode (no settings, test or admin endpoints)
+
+[station]
+# The airport and frequency you are logging. AirScriber never tunes the radio. The frequency is a label for the log.
+name = "KORD"                                  # ICAO identifier
+airport = "Chicago O'Hare International"
+city = "Chicago, Illinois"
+frequency = "120.750"                          # MHz
+facility = "Tower"                             # Tower, Ground, Approach, CTAF, UNICOM, ATIS ...
+description = "O'Hare Tower"
+runways = ["04L/22R", "04R/22L", "09C/27C", "09L/27R", "09R/27L", "10C/28C", "10L/28R", "10R/28L"]
+lat = 41.9769                                  # airport reference point (used for "NM from field")
+lon = -87.9081
+timezone = "America/Chicago"
+vocabulary = ["O'Hare", "Chicago"]             # local proper nouns kept capitalized in transcripts
+
+[home]
+label = "HOME"                 # radar center and ADS-B query center (where the receiver sits)
+lat = 41.8708                  # demo default: University of Illinois Chicago
+lon = -87.6505
+
+[audio]
+device = "USB Audio Device"   # part of the input device name the radio is plugged into
+block_ms = 50
+open_db = 12.0                # dB above the adaptive noise floor that counts as a squelch break
+min_open_dbfs = -55.0         # never open below this absolute level
+open_blocks = 2               # consecutive loud blocks required to open
+hang_s = 1.2                  # silence that must pass before a transmission closes
+preroll_s = 0.5
+min_segment_s = 0.4
+max_segment_s = 60.0
+
+[transcribe]
+# Two models run on every real transmission. The primary transcript is shown and the alternative appears underneath.
+# Corrections you type in the app score both. With automatic selection on (Settings > Audio) the more accurate
+# model becomes primary after 5 or more corrected clips. The ATC fine-tune was trained on European controller
+# audio (ATCO2/ATCOSIM) and sometimes hears European callsigns in unclear US calls.
+model = "large-v3"                    # primary: general Whisper large-v3 (downloaded once from Hugging Face)
+alt_model = "models/whisper-atc-ct2"  # alternative (run setup_model.py once). "" disables it
+fallback_model = "large-v3-turbo"     # used if nothing else loads
+cpu_model = "large-v3-turbo"          # used alone when no GPU is available
+device = "cuda"                       # "cuda" or "cpu" (falls back to cpu automatically)
+device_index = "auto"                 # "auto" picks the GPU with the most free memory, or set a number
+compute_type = "int8_float32"         # good for older GPUs such as GTX 10xx. "float16" suits RTX cards
+cpu_compute_type = "int8"
+beam_size = 5
+preemphasis = 0.0                     # above 0 (e.g. 0.6) lifts the muffled 2 to 3.4 kHz band
+repetition_penalty = 1.1              # discourages decoder loops ("two one two one ...")
+denoise = 0.0                         # static removal before Whisper, 0 = off to 1 = strongest (see docs/methods.md)
+denoise_method = "gate"               # "gate" (stationary spectral gate) or "clean" (declip + spectral subtraction)
+min_speech_s = 0.3
+max_no_speech_prob = 0.6
+min_avg_logprob = -1.2
+# Prompt for large-v3. Left empty on purpose. Prompts tend to be copied into transcripts of unclear audio.
+initial_prompt = ""
+
+[enrich]
+enabled = true
+ollama_url = "http://127.0.0.1:11434"
+model = "gemma3:4b"
+timeout_s = 30
+
+[flights]
+enabled = true
+radius_nm = 25                 # radar outer ring = ADS-B query radius in NM
+poll_s = 10                    # how often the server polls ADS-B in the background
+match_threshold = 70
+# Tried in order. A source that rate-limits (429/403) or errors is backed off (Retry-After, or 30 s growing to 15 min).
+sources = ["https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{radius}", "https://api.adsb.lol/v2/point/{lat}/{lon}/{radius}"]
+opensky_fallback = true        # anonymous OpenSky (about 400 requests a day) when all sources back off. At most once per 240 s
+
+[conversations]
+gap_s = 45
+
+[clock]
+ntp_servers = ["time.nist.gov", "pool.ntp.org", "time.google.com", "time.cloudflare.com"]
+resync_s = 600
